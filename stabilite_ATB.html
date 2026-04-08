@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Stabilité ATB – Recherche</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c7be5">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+label { font-weight: bold; }
+select, input { margin: 5px 0 15px 0; padding: 5px; }
+table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+th { background-color: #f2f2f2; }
+.problem { font-weight: bold; color: red; }
+</style>
+</head>
+<body>
+
+<h2>Recherche de conditions de stabilité des antibiotiques en administration continue</h2>
+
+<label>Molécule :</label><br>
+<select id="molecule"></select><br>
+
+<label>Dose journalière :</label><br>
+<input type="number" id="dose" step="0.01"><br>
+
+<label>Unité :</label><br>
+<select id="unite">
+    <option value="g">g/24h</option>
+    <option value="mg">mg/24h</option>
+</select>
+
+<button onclick="rechercher()">Rechercher</button>
+
+<h3>Résultats</h3>
+<div id="resultats"></div>
+
+<script src="data.js"></script>
+
+<script>
+// ----------------------------
+// Remplissage du menu molécules
+// ----------------------------
+function init() {
+    const molecules = [...new Set(ATB_DATA.map(d => d.Mol))];
+    const selectMol = document.getElementById("molecule");
+    molecules.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        selectMol.appendChild(opt);
+    });
+}
+
+window.onload = init;
+
+// ----------------------------
+// Fonction de recherche
+// ----------------------------
+function rechercher() {
+    const mol = document.getElementById("molecule").value;
+    let dose = parseFloat(document.getElementById("dose").value);
+    const unite = document.getElementById("unite").value;
+
+    if (unite === "mg") dose = dose / 1000; // conversion mg → g
+
+    const lignes = ATB_DATA.filter(d => d.Mol === mol && dose >= d.Min && dose <= d.Max);
+
+    const div = document.getElementById("resultats");
+    div.innerHTML = "";
+
+    if (lignes.length === 0) {
+        div.innerHTML = `<p class="problem">Aucune solution trouvée pour cette dose.</p>`;
+        return;
+    }
+
+    let html = `<p><strong>${lignes.length} solution(s) trouvée(s)</strong></p>`;
+    html += `<table>
+        <tr>
+            <th>Solvant</th>
+            <th>Dispositif</th>
+            <th>Dilution validée</th>
+            <th>Concentration max</th>
+            <th>Durée stabilité (h)</th>
+            <th>Commentaire</th>
+        </tr>`;
+
+    lignes.forEach(l => {
+        html += `<tr>
+            <td>${l.Solv}</td>
+            <td>${l.Disp}</td>
+            <td>${l.Dil}</td>
+            <td>${l.Conc}</td>
+            <td>${l.Stab}</td>
+            <td>${l.Com}</td>
+        </tr>`;
+    });
+
+    html += `</table>`;
+    div.innerHTML = html;
+}
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</body>
+</html>
+
